@@ -1,6 +1,15 @@
 .point { outline: none; }
 .point:focus-visible .halo { opacity: .35; }
 
+.frame { display: flex; width: 100%; min-width: 0; }
+.axis { display: block; flex: 0 0 30px; background: #fff; }
+.scroller { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #a2b598 #edf1e7; border-radius: 4px; }
+.scroller:focus-visible { outline: 2px solid #527d65; outline-offset: 0; }
+.scroller::-webkit-scrollbar { height: 8px; }
+.scroller::-webkit-scrollbar-track { background: #edf1e7; border-radius: 4px; }
+.scroller::-webkit-scrollbar-thumb { background: #a2b598; border-radius: 4px; }
+.scrollHint { margin: 9px 0 0; color: #7c8775; font-size: 10px; }
+
 .tooltip {
   box-sizing: border-box;
   padding: 13px 16px;

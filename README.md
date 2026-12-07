@@ -37,6 +37,8 @@ Local checks: `npm.cmd test`, `npm.cmd run typecheck`, and `npm.cmd run build`.
 
 ## Behavior
 
+- The graph scrolls horizontally when the selected range does not fit. Days retain at least 36 pixels of spacing, the 1–5 axis stays visible, and each range opens on the newest days. Use a touchscreen swipe, horizontal trackpad gesture, scrollbar, or focus the graph’s scroll region and use arrow keys. Notes and tooltips remain available while browsing older days.
+
 - Click any recorded graph point (or its **Add note / Edit note** button in the score table) to add, edit, or remove a note of up to 500 characters. Notes are shown on hover, marked on the graph, and included in full in backups. Saving a note only updates that existing day’s note and update timestamp; changing today’s mood score preserves its note. Clear the note and save to remove it. Demo notes stay in memory and are never exported or written to Firestore.
 - After updating to the notes feature, publish the updated `firestore.rules` in Firebase Console → Firestore Database → Rules. Existing records remain valid without a `note` field; an optional `note` must be a string no longer than 500 characters. The account ownership rules are unchanged.
 

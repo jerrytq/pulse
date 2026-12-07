@@ -10,17 +10,21 @@ type Tooltip = { date: string; score: number; left: number; top: number; arrowLe
 export default function MoodChart({ entries, today, range, onAnnotate }: { entries: Entry[]; today: string; range: string; onAnnotate?: (entry: Entry) => void }) {
   const tooltipId = useId();
   const chart = useRef<SVGSVGElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const [scale, setScale] = useState(1);
+  const [viewportWidth, setViewportWidth] = useState(0);
 
   useEffect(() => {
     function measure() {
       const matrix = chart.current?.getScreenCTM();
       if (matrix) setScale(Math.hypot(matrix.a, matrix.b) || 1);
+      if (scroller.current) setViewportWidth(scroller.current.clientWidth);
       setTooltip(null);
     }
     const observer = new ResizeObserver(measure);
     if (chart.current) observer.observe(chart.current);
+    if (scroller.current) observer.observe(scroller.current);
     const dismiss = () => setTooltip(null);
     window.addEventListener("scroll", dismiss, true);
     measure();
@@ -42,7 +46,14 @@ export default function MoodChart({ entries, today, range, onAnnotate }: { entri
   const points = calendarSeries(entries, start, today);
   const byDate = new Map(entries.map(entry => [entry.date, entry]));
   const tooltipNote = tooltip ? byDate.get(tooltip.date)?.note : undefined;
-  const width = 900, height = 240, left = 36, right = 18, top = 18, bottom = 40;
+  const height = 240, left = 18, right = 24, top = 18, bottom = 40;
+  const width = Math.max(viewportWidth, (points.length - 1) * 36 + left + right);
+  const spacing = (width - left - right) / Math.max(1, points.length - 1);
+
+  useEffect(() => {
+    // Open each date range on the newest days. Editing a note does not reset scroll.
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [start, today]);
   const x = (index: number) => left + (points.length === 1 ? .5 : index / (points.length - 1)) * (width - left - right);
   const y = (score: number) => top + (5 - score) / 4 * (height - top - bottom);
   const lines: string[] = [];
@@ -52,14 +63,21 @@ export default function MoodChart({ entries, today, range, onAnnotate }: { entri
     else current += `${current ? " L" : "M"}${x(index)} ${y(point.score)}`;
   });
   if (current) lines.push(current);
-  const labels = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
+  const labelEvery = Math.max(1, Math.ceil(90 / spacing));
+  const labels = points.map((_, index) => index).filter(index =>
+    index === 0 || index === points.length - 1 || (index % labelEvery === 0 && (points.length - 1 - index) * spacing >= 70));
 
   return <>
-    <svg ref={chart} className="mood-chart" viewBox={`0 0 ${width} ${height}`} role="group"
-      aria-label={`Mood scores from ${dateLabel(start)} to ${dateLabel(today)}. Missing days are gaps. Exact scores are in the table below.`}
+    <div className={styles.frame}>
+      <svg className={styles.axis} width="30" height={height} viewBox={`0 0 30 ${height}`} aria-hidden="true">
+        {[1, 2, 3, 4, 5].map(score => <text key={score} x="15" y={y(score) + 4} textAnchor="middle" fill="#7a827b" fontSize="12">{score}</text>)}
+      </svg>
+      <div ref={scroller} className={styles.scroller} tabIndex={0} role="region" aria-label="Mood history graph. Scroll horizontally to browse days.">
+    <svg ref={chart} className="mood-chart" style={{ width, height }} viewBox={`0 0 ${width} ${height}`} role="group"
+      aria-label={`Mood scores from ${dateLabel(start)} to ${dateLabel(today)} on a scale of 1 to 5. Missing days are gaps. Exact scores are in the table below.`}
       onPointerLeave={() => setTooltip(null)}
       onKeyDown={event => { if (event.key === "Escape") setTooltip(null); }}>
-      {[1, 2, 3, 4, 5].map(score => <g key={score}><line x1={left} x2={width - right} y1={y(score)} y2={y(score)} stroke="#e9ece6" strokeDasharray="3 5" /><text x="10" y={y(score) + 4} fill="#7a827b" fontSize="12">{score}</text></g>)}
+      {[1, 2, 3, 4, 5].map(score => <line key={score} x1={0} x2={width} y1={y(score)} y2={y(score)} stroke="#e9ece6" strokeDasharray="3 5" />)}
       {lines.map((line, index) => <path key={index} d={line} stroke="#527d65" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
       {points.map((point, index) => {
         if (point.score === null) return null;
@@ -84,8 +102,11 @@ export default function MoodChart({ entries, today, range, onAnnotate }: { entri
             ry={22 / scale} fill="transparent" pointerEvents="all" style={{ cursor: "pointer" }} />
         </g>;
       })}
-      {labels.map(index => <text key={index} x={x(index)} y={height - 9} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fill="#7a827b" fontSize="12">{dateLabel(points[index].date)}</text>)}
+      {labels.map(index => <text key={index} x={x(index)} y={height - 9} textAnchor={points.length === 1 ? "middle" : index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fill="#7a827b" fontSize="12">{dateLabel(points[index].date)}</text>)}
     </svg>
+      </div>
+    </div>
+    {width > viewportWidth && viewportWidth > 0 && <p className={styles.scrollHint}>Scroll horizontally to see more days.</p>}
     {tooltip && createPortal(<div id={tooltipId} role="tooltip" className={styles.tooltip}
       style={{ position: "fixed", zIndex: 1000, pointerEvents: "none", left: tooltip.left, top: tooltip.top, width: tooltipNote ? 240 : 184, transform: tooltip.below ? "none" : "translateY(-100%)" }}>
       <span className={styles.date}>{dateLabel(tooltip.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
