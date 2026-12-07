@@ -106,7 +106,6 @@ export default function MoodChart({ entries, today, range, onAnnotate }: { entri
     </svg>
       </div>
     </div>
-    {width > viewportWidth && viewportWidth > 0 && <p className={styles.scrollHint}>Scroll horizontally to see more days.</p>}
     {tooltip && createPortal(<div id={tooltipId} role="tooltip" className={styles.tooltip}
       style={{ position: "fixed", zIndex: 1000, pointerEvents: "none", left: tooltip.left, top: tooltip.top, width: tooltipNote ? 240 : 184, transform: tooltip.below ? "none" : "translateY(-100%)" }}>
       <span className={styles.date}>{dateLabel(tooltip.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
